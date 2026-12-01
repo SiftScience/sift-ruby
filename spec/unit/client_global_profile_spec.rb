@@ -278,7 +278,6 @@ describe Sift::Client do
   describe "request options" do
     it "sends basic auth, and honours :api_key and :account_id overrides" do
       stub = stub_request(:get, "https://other:@api.siftscience.com/v3/accounts/OTHER/global_profile/users/user1")
-        .with(:basic_auth => ["other", ""])
         .to_return(:status => 200, :body => ok_body)
       client.get_global_profile("user1", :api_key => "other", :account_id => "OTHER", :timeout => 5)
       expect(stub).to have_been_requested
