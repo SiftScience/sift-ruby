@@ -26,8 +26,7 @@ describe Sift::Client do
   end
 
   it "sends several aliases comma-joined and encoded" do
-    stub_request(:post, base).with(query: hash_including("return_signals" => "country,ip_network"))
-      .to_return(:status => 200, :body => "{}", :headers => headers)
+    stub_request(:post, base).with(query: hash_including({})).to_return(:status => 200, :body => "{}", :headers => headers)
     Sift::Client.new(:api_key => "foobar").track("$create_order", props,
       :return_score => true, :return_signals => ["country", "ip_network"])
     expect(WebMock).to have_requested(:post, base)

@@ -106,7 +106,7 @@ response = client.track("$create_order", {
 
 score_response = response.body["score_response"]
 score_response["signals"]        # e.g. {"country" => "US", "ip_network" => nil, "account_age_days" => "412.0"}
-score_response["signal_errors"]  # e.g. {"some_alias" => "INVALID_SIGNAL"}
+score_response["signal_errors"]  # e.g. {"is_browser_login" => "NOT_SUPPORTED_FOR_PRODUCT"}
 ```
 
 ### New KYC Signals, Geo & Bot Detection
