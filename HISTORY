@@ -1,3 +1,6 @@
+=== 4.9.0 2026-12-02
+- Added `return_signals` option to track (Events API); signals and signal_errors are read from score_response in the response body
+
 === 4.8.0 2026-12-01
 - Global Profile API support: get_global_profile (by user id) and get_global_profile_by_attributes (lookup by email and optional phone)
 
