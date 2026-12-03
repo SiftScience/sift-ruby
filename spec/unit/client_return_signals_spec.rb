@@ -38,7 +38,7 @@ describe Sift::Client do
                :return_signals => ["b", nil, " a ", "", "b", "c", "a"])
   end
 
-  it "sends 16 aliases unchanged" do
+  it "sends a long alias list unchanged" do
     aliases = (1..16).map { |i| "sig#{i}" }
     track_with("?return_score=true&return_signals=#{aliases.join(',')}", :return_score => true,
                :return_signals => aliases)

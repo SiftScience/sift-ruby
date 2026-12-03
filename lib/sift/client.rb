@@ -208,8 +208,6 @@ module Sift
     #     the +score_response+ body.  Only honored when a synchronous
     #     option is also set (:return_score, :return_action or
     #     :return_workflow_status); it is not enabled automatically.
-    #     The server accepts at most 15 aliases per request and rejects
-    #     the whole request beyond that; this is not enforced here.
     #     Blank and duplicate entries are dropped.  Values in +signals+
     #     are strings or nil.
     #

@@ -93,7 +93,6 @@ response = client.score(user_id)
 Pass `return_signals` to `track` to get signal values back in the score response.
 
 - It is only honored together with a synchronous option (`return_score`, `return_action` or `return_workflow_status`); it is not enabled automatically.
-- The server accepts at most 15 aliases per request and rejects the whole request beyond that. The SDK does not enforce this limit.
 - Blank and duplicate aliases are dropped; if none remain, the parameter is not sent.
 - Values in `signals` are always strings (even numeric ones) and may be `nil`. Aliases that failed appear in `signal_errors` with an error string; other aliases are still returned.
 - The list of aliases is maintained by Sift; see the Events API [developer docs](https://developers.sift.com/docs/ruby/events-api/overview).
