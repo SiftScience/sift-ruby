@@ -52,6 +52,7 @@ To learn more about the Events API visit our [developer docs](https://developers
 - `include_score_percentiles`: `:true` or `:false`
 - `warnings`: `:true` or `:false`
 - `abuse_types`: `["payment_abuse", "content_abuse", "content_abuse", "account_abuse", "legacy", "account_takeover"]`
+- `return_signals`: list of signal aliases, e.g. `["country", "ip_network"]` (see [Return signals](#return-signals))
 
 **Example:**
 ```ruby
@@ -85,6 +86,26 @@ response.api_error_message  # Error message associated with status Error Code
 
 # Request a score for the user with user_id 23056
 response = client.score(user_id)
+```
+
+### Return signals
+
+Pass `return_signals` to `track` to get signal values back in the score response.
+
+- It is only honored together with a synchronous option (`return_score`, `return_action` or `return_workflow_status`); it is not enabled automatically.
+- Blank and duplicate aliases are dropped; if none remain, the parameter is not sent.
+- Values in `signals` are always strings (even numeric ones) and may be `nil`. Aliases that failed appear in `signal_errors` with an error string; other aliases are still returned.
+- The list of aliases is maintained by Sift; see the Events API [developer docs](https://developers.sift.com/docs/ruby/events-api/overview).
+
+```ruby
+response = client.track("$create_order", {
+  "$user_id" => "23056",
+  "$order_id" => "ORDER-28168441"
+}, :return_score => true, :return_signals => ["country", "ip_network", "account_age_days"])
+
+score_response = response.body["score_response"]
+score_response["signals"]        # e.g. {"country" => "US", "ip_network" => nil, "account_age_days" => "412.0"}
+score_response["signal_errors"]  # e.g. {"is_browser_login" => "NOT_SUPPORTED_FOR_PRODUCT"}
 ```
 
 ### New KYC Signals, Geo & Bot Detection
