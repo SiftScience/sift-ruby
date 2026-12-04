@@ -91,6 +91,10 @@ module Sift
     API_ENDPOINT = ENV["SIFT_RUBY_API_URL"] || 'https://api.siftscience.com'
     API3_ENDPOINT = ENV["SIFT_RUBY_API3_URL"] || 'https://api3.siftscience.com'
 
+    # E.164: leading +, first digit 1-9, 8 to 15 digits in total after the +.
+    GLOBAL_PROFILE_PHONE_E164 = /\A\+[1-9]\d{7,14}\z/
+    GLOBAL_PROFILE_MAX_EMAIL_LENGTH = 320
+
     # Maintain backward compatibility for users who may rely on HTTParty methods
     include HTTParty
     base_uri API_ENDPOINT
@@ -925,6 +929,140 @@ module Sift
     }
     options.merge!(:timeout => timeout) unless timeout.nil?
     response = self.class.api_client.get(Sift.psp_merchant_api_path(account_id), options)
+    Response.new(response.body, response.code, response.response)
+  end
+
+  # Retrieves the Global Profile for a user, including cross-tenant identity,
+  # decision, chargeback, order, transaction, and location signals.
+  # Requires an API key with the GLOBAL_PROFILE_API permission. This is a
+  # server-side API: never use the key in client-side or mobile code.
+  #
+  # ==== Parameters:
+  #
+  # user_id::
+  #   The ID of the user whose Global Profile should be retrieved. Must be a
+  #   non-blank String.
+  #
+  # opts (optional)::
+  #   A Hash of optional parameters for this request --
+  #
+  #   :account_id::
+  #     Overrides the account id for this call.
+  #
+  #   :api_key::
+  #     Overrides the API key for this call.
+  #
+  #   :timeout::
+  #     Overrides the timeout (in seconds) for this call.
+  #
+  #   :global_only::
+  #     Sent only when set. Server default is false.
+  #
+  #   :include_own_data::
+  #     Sent only when set. Server default is true.
+  #
+  # ==== Returns:
+  #
+  # A Response object (raw parsed JSON in #body). Raises RuntimeError for
+  # client-side validation failures, before any network call.
+  #
+  def get_global_profile(user_id, opts = {})
+    account_id = opts[:account_id] || @account_id
+    api_key = opts[:api_key] || @api_key
+    timeout = opts[:timeout] || @timeout
+
+    raise("api_key cannot be empty") if api_key.empty?
+    raise("account_id cannot be empty") if account_id.nil? || account_id.empty?
+    raise("user_id must be a non-blank string") if !user_id.is_a?(String) || user_id.strip.empty?
+
+    query = {}
+    query["global_only"] = opts[:global_only].to_s unless opts[:global_only].nil?
+    query["include_own_data"] = opts[:include_own_data].to_s unless opts[:include_own_data].nil?
+
+    options = {
+      :headers => { "User-Agent" => user_agent, "Content-Type" => "application/json" },
+      :basic_auth => { :username => api_key, :password => "" },
+      :query => query
+    }
+    options.merge!(:timeout => timeout) unless timeout.nil?
+    response = self.class.api_client.get(Sift.global_profile_api_path(account_id, user_id), options)
+    Response.new(response.body, response.code, response.response)
+  end
+
+  # Looks up a Global Profile using account attributes instead of a Sift user_id.
+  # Requires an API key with the GLOBAL_PROFILE_API permission (server-side only).
+  #
+  # NOTE: every lookup records the supplied email (and phone) in your Sift
+  # account as a synthetic user. Do not call it for data you do not want recorded.
+  #
+  # ==== Parameters:
+  #
+  # params::
+  #   A Hash of lookup attributes --
+  #
+  #   :email::
+  #     Required. Trimmed; at most 320 characters.
+  #
+  #   :phone::
+  #     Optional. E.164 format, e.g. "+14806918794". Spaces, hyphens, dots
+  #     and parentheses are stripped before sending. Omitted when blank.
+  #
+  # opts (optional)::
+  #   A Hash of optional parameters for this request --
+  #
+  #   :account_id::
+  #     Overrides the account id for this call.
+  #
+  #   :api_key::
+  #     Overrides the API key for this call.
+  #
+  #   :timeout::
+  #     Overrides the timeout (in seconds) for this call.
+  #
+  #   :global_only::
+  #     Sent only when set. Server default is false.
+  #
+  # ==== Returns:
+  #
+  # A Response object (raw parsed JSON in #body). Raises RuntimeError for
+  # client-side validation failures, before any network call.
+  #
+  def get_global_profile_by_attributes(params = {}, opts = {})
+    params ||= {}
+    account_id = opts[:account_id] || @account_id
+    api_key = opts[:api_key] || @api_key
+    timeout = opts[:timeout] || @timeout
+
+    raise("api_key cannot be empty") if api_key.empty?
+    raise("account_id cannot be empty") if account_id.nil? || account_id.empty?
+
+    email = params[:email].to_s.strip
+    raise("email is required") if email.empty?
+    raise("email must be at most #{GLOBAL_PROFILE_MAX_EMAIL_LENGTH} characters") if email.length > GLOBAL_PROFILE_MAX_EMAIL_LENGTH
+
+    body = { "email" => email }
+
+    phone = params[:phone].to_s.strip
+    unless phone.empty?
+      # TODO(ATLAS-548): the server will start requiring country codes (E.164) once it normalizes phone numbers.
+      normalized_phone = phone.gsub(/[\s\-.()]/, "")
+      unless GLOBAL_PROFILE_PHONE_E164.match?(normalized_phone)
+        raise("phone must be in E.164 format, e.g. +14806918794")
+      end
+      body["phone"] = normalized_phone
+    end
+
+    query = {}
+    query["global_only"] = opts[:global_only].to_s unless opts[:global_only].nil?
+
+    options = {
+      :body => MultiJson.dump(body),
+      :headers => { "User-Agent" => user_agent, "Content-Type" => "application/json" },
+      :basic_auth => { :username => api_key, :password => "" },
+      :query => query
+    }
+    options.merge!(:timeout => timeout) unless timeout.nil?
+    response = self.class.api_client.post(Sift.global_profile_lookup_api_path(account_id), options)
     Response.new(response.body, response.code, response.response)
   end
 
