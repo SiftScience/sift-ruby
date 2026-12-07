@@ -202,6 +202,15 @@ module Sift
     #     default, a score is returned for every abuse type to which
     #     you are subscribed.
     #
+    #   :return_signals::
+    #     List of signal aliases (e.g. ["country", "ip_network"]) to
+    #     return in the response, as +signals+ and +signal_errors+ in
+    #     the +score_response+ body.  Only honored when a synchronous
+    #     option is also set (:return_score, :return_action or
+    #     :return_workflow_status); it is not enabled automatically.
+    #     Blank and duplicate entries are dropped.  Values in +signals+
+    #     are strings or nil.
+    #
     #   :return_action::
     #     If true, requests that the response include any actions
     #     triggered as a result of the tracked event.
@@ -246,6 +255,7 @@ module Sift
       return_route_info = opts[:return_route_info]
       force_workflow_run = opts[:force_workflow_run]
       abuse_types = opts[:abuse_types]
+      return_signals = opts[:return_signals]
       include_score_percentiles = opts[:include_score_percentiles]
       warnings = opts[:warnings]
 
@@ -260,6 +270,11 @@ module Sift
       query["return_route_info"] = "true" if return_route_info
       query["force_workflow_run"] = "true" if force_workflow_run
       query["abuse_types"] = abuse_types.join(",") if abuse_types
+
+      if return_signals
+        aliases = return_signals.compact.map { |a| a.to_s.strip }.reject(&:empty?).uniq
+        query["return_signals"] = aliases.join(",") unless aliases.empty?
+      end
 
       if include_score_percentiles == "true" || warnings == "true"
         fields = []
